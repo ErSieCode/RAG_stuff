@@ -1,0 +1,157 @@
+# RAG System Configuration
+# Production-ready configuration file
+
+# Database Configuration
+database:
+  host: localhost
+  port: 5432
+  dbname: pcat_db
+  user: postgres
+  password: ${DB_PASSWORD:1234}  # Use environment variable in production
+  pool_size: 10
+  max_overflow: 20
+  echo: false  # Set to true for SQL debugging
+
+# Embedding Configuration
+embedding:
+  model_name: sentence-transformers/gbert-large
+  device: cuda  # or cpu
+  batch_size: 32
+  max_sequence_length: 512
+  normalize_embeddings: true
+  show_progress_bar: true
+
+# Vector Database (pgvector)
+vector_db:
+  embedding_dimension: 1024  # gbert-large dimension
+  similarity_metric: cosine  # or l2, inner_product
+  index_type: ivfflat
+  lists: 100  # for ivfflat index
+  probes: 10  # search probes
+
+# LLM Configuration (Ollama)
+llm:
+  base_url: http://localhost:11434
+  model: qwen2:7b
+  temperature: 0.7
+  max_tokens: 2048
+  timeout: 60
+  stream: false
+
+# Redis Cache Configuration
+redis:
+  host: localhost
+  port: 6379
+  db: 0
+  password: null
+  decode_responses: true
+  socket_timeout: 5
+  connection_pool_kwargs:
+    max_connections: 50
+  cache_ttl: 3600  # 1 hour in seconds
+
+# ETL Pipeline Configuration
+etl:
+  max_rows_per_table: 100000
+  chunk_size: 1000
+  chunk_overlap: 200
+  min_chunk_length: 50
+  hash_algorithm: sha256
+  parallel_workers: 4
+  retry_attempts: 3
+  retry_delay: 2  # seconds
+
+# Retrieval Configuration
+retrieval:
+  top_k: 5
+  rerank_top_k: 3
+  min_similarity_score: 0.5
+  use_mmr: true  # Maximal Marginal Relevance
+  mmr_lambda: 0.5
+  fallback_collections: true
+
+# API Configuration
+api:
+  host: 0.0.0.0
+  port: 8000
+  workers: 4
+  reload: false  # Set to true in development
+  log_level: info
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://localhost:8080"
+  rate_limit:
+    requests_per_minute: 60
+    burst_size: 10
+
+# Logging Configuration
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: logs/rag_system.log
+  max_bytes: 10485760  # 10MB
+  backup_count: 5
+  console_output: true
+
+# Table Processing Configuration
+tables:
+  excluded:
+    - collection_audios
+    - collection_binaries
+    - collection_images
+    - collection_videos
+    - model_audios
+    - model_binaries
+    - model_cads
+    - model_images
+    - model_materials
+    - model_videos
+    - owner_images
+    - owner_videos
+    - tag_images
+  
+  # Priority tables for rich parsing
+  priority_tables:
+    model_references:
+      json_column: payload
+      extract_fields:
+        - base_article_number
+        - final_article_number
+        - short_text
+        - long_text
+        - feature_text
+  
+  # Standard tables with text columns
+  text_columns:
+    collections:
+      - entity_id
+      - owner_entity_id
+      - type
+      - subtypes
+    models:
+      - entity_id
+      - owner_entity_id
+      - type
+      - subtypes
+    model_tags:
+      - tag_entity_id
+      - value_id
+      - value_freeform
+      - language
+      - category
+    model_texts:
+      - payload
+      - language
+      - category
+      - format
+
+# Monitoring & Health Checks
+monitoring:
+  enable_metrics: true
+  metrics_port: 9090
+  health_check_interval: 30  # seconds
+  alert_on_error_rate: 0.05  # 5% error rate threshold
+
+# Development/Production Mode
+environment: development  # or production
+debug: false
